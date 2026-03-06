@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0f1e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>WorkTrack</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:#070c1a; --surface:#0d1526; --surface2:#111d35; --border:#1e2e50;
+      --accent:#00e5ff; --accent2:#7b61ff; --success:#00ff9d;
+      --danger:#ff3d6e; --warning:#ffb700;
+      --text:#e8eeff; --text-muted:#5a6a8a;
+      --font-mono:'Space Mono',monospace; --font-display:'Syne',sans-serif;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg);color:var(--text);font-family:var(--font-display);min-height:100vh;overflow-x:hidden;}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,.03)1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.03)1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+    body::after{content:'';position:fixed;top:-200px;right:-200px;width:600px;height:600px;background:radial-gradient(circle,rgba(123,97,255,.12)0%,transparent 70%);pointer-events:none;z-index:0;}
+    #app{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:0 0 80px;min-height:100vh;}
+
+    /* HEADER */
+    .header{padding:32px 24px 20px;display:flex;align-items:center;justify-content:space-between;}
+    .logo{font-size:22px;font-weight:800;letter-spacing:-.5px;}.logo span{color:var(--accent);}
+    .status-pill{display:flex;align-items:center;gap:6px;padding:6px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;font-family:var(--font-mono);font-size:11px;color:var(--text-muted);}
+    .status-dot{width:7px;height:7px;border-radius:50%;background:var(--text-muted);}
+    .status-dot.active,.status-dot.at-work{box-shadow:0 0 8px var(--accent);animation:pulse 2s infinite;}
+    .status-dot.active{background:var(--success);box-shadow:0 0 8px var(--success);}
+    .status-dot.at-work{background:var(--accent);}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+    /* SCREENS */
+    .screen{display:none;padding:0 24px;}.screen.active{display:block;}
+
+    /* SETUP */
+    .setup-hero{text-align:center;padding:40px 0 32px;}
+    .setup-icon{width:80px;height:80px;margin:0 auto 24px;background:var(--surface2);border:1px solid var(--border);border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:36px;}
+    .setup-hero h1{font-size:28px;font-weight:800;margin-bottom:10px;line-height:1.2;}
+    .setup-hero p{color:var(--text-muted);font-size:14px;line-height:1.6;}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;margin-bottom:16px;}
+    .card-label{font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;}
+    .input-row{display:flex;gap:10px;}
+    input[type=text],input[type=time]{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;color:var(--text);font-family:var(--font-display);font-size:14px;outline:none;transition:border-color .2s;}
+    input[type=text]:focus,input[type=time]:focus{border-color:var(--accent);}
+    input[type=text]::placeholder{color:var(--text-muted);}
+    .btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 20px;border-radius:12px;border:none;font-family:var(--font-display);font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;}
+    .btn-accent{background:var(--accent);color:#070c1a;}.btn-accent:hover{filter:brightness(1.1);transform:translateY(-1px);}
+    .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text);}.btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+    .btn-full{width:100%;}
+    .btn-danger{background:rgba(255,61,110,.15);border:1px solid var(--danger);color:var(--danger);}
+    .btn-sm{padding:10px 16px;font-size:13px;}
+    #searchResults{margin-top:12px;display:none;}
+    .place-item{padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;margin-bottom:8px;cursor:pointer;transition:all .2s;}
+    .place-item:hover{border-color:var(--accent);background:rgba(0,229,255,.05);}
+    .place-name{font-size:14px;font-weight:600;margin-bottom:2px;}
+    .place-addr{font-size:12px;color:var(--text-muted);}
+
+    /* HOME */
+    .location-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px 24px;margin-bottom:16px;display:flex;align-items:center;gap:16px;}
+    .loc-icon{width:48px;height:48px;min-width:48px;border-radius:16px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:22px;}
+    .loc-info{flex:1;overflow:hidden;}
+    .loc-title{font-weight:600;font-size:15px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .loc-sub{font-size:12px;color:var(--text-muted);}
+    .live-card{background:linear-gradient(135deg,var(--surface)0%,var(--surface2)100%);border:1px solid var(--border);border-radius:20px;padding:28px 24px;margin-bottom:16px;position:relative;overflow:hidden;}
+    .live-card::before{content:'';position:absolute;top:-40px;right:-40px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(0,229,255,.08),transparent);}
+    .live-status-label{font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:var(--text-muted);text-transform:uppercase;margin-bottom:8px;}
+    .live-status-text{font-size:24px;font-weight:800;margin-bottom:4px;}
+    .live-status-text.at-work{color:var(--accent);}.live-status-text.away{color:var(--text-muted);}
+    .live-time{font-family:var(--font-mono);font-size:12px;color:var(--text-muted);}
+    .stats-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+    .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;}
+    .stat-label{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;}
+    .stat-value{font-size:22px;font-weight:800;color:var(--accent);font-family:var(--font-mono);}
+    .section-title{font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:var(--text-muted);text-transform:uppercase;margin-bottom:12px;margin-top:8px;}
+
+    /* RECORDS */
+    .filter-bar{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px;}
+    .filter-bar::-webkit-scrollbar{display:none;}
+    .filter-chip{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);font-family:var(--font-mono);font-size:11px;cursor:pointer;white-space:nowrap;transition:all .2s;}
+    .filter-chip.active{background:var(--accent);border-color:var(--accent);color:#070c1a;font-weight:700;}
+    .filter-inputs{display:flex;gap:10px;margin-bottom:16px;}
+    .filter-inputs select,.filter-inputs input[type=date]{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;color:var(--text);font-family:var(--font-display);font-size:13px;outline:none;appearance:none;color-scheme:dark;}
+    .record-item{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-bottom:10px;animation:slideIn .3s ease;}
+    @keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .record-date{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);margin-bottom:6px;}
+    .record-times{display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+    .record-time-block{flex:1;}
+    .record-time-label{font-size:10px;color:var(--text-muted);font-family:var(--font-mono);letter-spacing:1px;margin-bottom:2px;}
+    .record-time-value{font-family:var(--font-mono);font-size:18px;font-weight:700;}
+    .record-time-value.entry{color:var(--success);}.record-time-value.exit{color:var(--danger);}.record-time-value.pending{color:var(--text-muted);}
+    .record-arrow{color:var(--text-muted);font-size:18px;}
+    .record-duration{font-family:var(--font-mono);font-size:11px;color:var(--accent);}
+    .record-badge{display:inline-block;padding:3px 10px;border-radius:8px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:1px;}
+    .badge-worked{background:rgba(0,255,157,.12);color:var(--success);}
+    .badge-free{background:rgba(255,183,0,.12);color:var(--warning);}
+    .badge-active{background:rgba(0,229,255,.12);color:var(--accent);}
+    .empty-state{text-align:center;padding:60px 0;color:var(--text-muted);}
+    .empty-icon{font-size:48px;margin-bottom:16px;}
+    .summary-bar{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;display:flex;gap:16px;margin-bottom:16px;font-family:var(--font-mono);font-size:11px;}
+    .sum-item{display:flex;flex-direction:column;gap:2px;}
+    .sum-label{color:var(--text-muted);}
+    .sum-value{color:var(--accent);font-weight:700;font-size:14px;}
+    .records-scroll{max-height:calc(100vh - 260px);overflow-y:auto;}
+    .records-scroll::-webkit-scrollbar{width:3px;}
+    .records-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+    .records-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+
+    /* SETTINGS */
+    .page-title{font-size:26px;font-weight:800;margin-bottom:4px;}
+    .page-subtitle{font-size:13px;color:var(--text-muted);margin-bottom:24px;}
+    .settings-section{margin-bottom:24px;}
+    .settings-row{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--border);}
+    .settings-row:last-child{border-bottom:none;}
+    .settings-label{font-size:14px;}
+    .settings-value{font-family:var(--font-mono);font-size:12px;color:var(--text-muted);}
+    .toggle{width:44px;height:24px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;position:relative;cursor:pointer;transition:all .3s;}
+    .toggle.on{background:var(--accent);border-color:var(--accent);}
+    .toggle::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;background:var(--bg);border-radius:50%;transition:transform .3s;}
+    .toggle.on::after{transform:translateX(20px);}
+
+    /* BOTTOM NAV */
+    .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(7,12,26,.92);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;z-index:100;}
+    .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:12px 0 16px;cursor:pointer;transition:all .2s;color:var(--text-muted);font-size:11px;font-family:var(--font-mono);gap:4px;border:none;background:none;}
+    .nav-icon{font-size:20px;transition:transform .2s;}
+    .nav-item.active{color:var(--accent);}
+    .nav-item.active .nav-icon{transform:scale(1.1);}
+
+    /* TOAST */
+    #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 20px;font-size:13px;font-family:var(--font-mono);opacity:0;transition:all .3s;pointer-events:none;z-index:200;white-space:nowrap;}
+    #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+    /* MODALS */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(7,12,26,.85);backdrop-filter:blur(8px);z-index:300;align-items:flex-end;justify-content:center;}
+    .modal-overlay.center{align-items:center;}
+    .modal-box{background:var(--surface);border:1px solid var(--border);border-radius:24px 24px 0 0;width:100%;max-width:480px;padding:28px 24px 40px;max-height:90vh;overflow-y:auto;}
+    .modal-overlay.center .modal-box{border-radius:24px;margin:16px;}
+    .modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px;}
+    .modal-title{font-size:20px;font-weight:800;margin-bottom:6px;}
+    .modal-subtitle{font-size:13px;color:var(--text-muted);margin-bottom:24px;}
+    .modal-actions{display:flex;gap:10px;margin-top:20px;}
+    .form-row{display:flex;gap:12px;margin-bottom:14px;}
+    .form-col{flex:1;display:flex;flex-direction:column;gap:6px;}
+    .form-label{font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;}
+    input[type=date],input[type=time]{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;color:var(--text);font-family:var(--font-display);font-size:14px;outline:none;color-scheme:dark;width:100%;}
+    input[type=date]:focus,input[type=time]:focus{border-color:var(--accent);}
+    .checkbox-row{display:flex;align-items:center;gap:12px;padding:14px 0;}
+    .checkbox-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--warning);cursor:pointer;}
+    .checkbox-row label{font-size:14px;cursor:pointer;}
+
+    /* Takeout */
+    .takeout-steps .step-label{font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;}
+    .takeout-info-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;font-size:13px;line-height:1.7;color:var(--text-muted);}
+    .takeout-info-box strong{color:var(--text);}
+    .file-drop{border:2px dashed var(--border);border-radius:16px;padding:32px;text-align:center;cursor:pointer;transition:all .2s;}
+    .file-drop:hover{border-color:var(--accent);background:rgba(0,229,255,.04);}
+    .file-drop .drop-icon{font-size:40px;margin-bottom:12px;}
+    .file-drop p{font-size:13px;color:var(--text-muted);}
+    .file-drop input{display:none;}
+    .takeout-error{background:rgba(255,61,110,.1);border:1px solid var(--danger);border-radius:12px;padding:14px;font-size:13px;color:var(--danger);line-height:1.6;}
+    .takeout-warning{background:rgba(255,183,0,.1);border:1px solid var(--warning);border-radius:12px;padding:14px;font-size:13px;color:var(--warning);line-height:1.6;}
+    .takeout-success{background:rgba(0,255,157,.1);border:1px solid var(--success);border-radius:12px;padding:14px;font-size:14px;color:var(--success);line-height:1.8;}
+    .takeout-info{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:13px;color:var(--text-muted);display:flex;align-items:center;gap:8px;}
+
+    /* Misc */
+    .scanning-ring{display:inline-block;width:12px;height:12px;border:2px solid var(--accent);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:4px;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .permission-card{background:rgba(255,183,0,.07);border:1px solid rgba(255,183,0,.2);border-radius:16px;padding:20px;margin-bottom:16px;font-size:13px;color:var(--warning);line-height:1.6;}
+    .selected-place-preview{background:var(--surface2);border:1px solid var(--accent);border-radius:12px;padding:14px 16px;margin-top:12px;}
+    .selected-place-preview .sp-name{font-weight:700;font-size:14px;margin-bottom:3px;}
+    .selected-place-preview .sp-addr{font-size:12px;color:var(--text-muted);}
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo">Work<span>Track</span></div>
+    <div class="status-pill" id="statusPill">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Inactivo</span>
+    </div>
+  </div>
+
+  <!-- ── SETUP ── -->
+  <div class="screen active" id="screen-setup">
+    <div class="setup-hero">
+      <div class="setup-icon">🏢</div>
+      <h1>¿Dónde trabajás?</h1>
+      <p>Ingresá la dirección de tu trabajo y<br>empezamos a registrar tu horario.</p>
+    </div>
+    <div class="permission-card">⚠️ Esta app necesita acceso a tu ubicación. Se solicitará permiso al confirmar.</div>
+    <div class="card">
+      <div class="card-label">📍 Dirección del trabajo</div>
+      <div class="input-row">
+        <input type="text" id="addressInput" placeholder="Ej: Av. Corrientes 1234, Buenos Aires" />
+        <button class="btn btn-accent" onclick="searchAddress()" id="searchBtn"><span>🔍</span></button>
+      </div>
+      <div id="searchResults"></div>
+    </div>
+    <div class="card" id="selectedPlaceCard" style="display:none">
+      <div class="card-label">✅ Lugar seleccionado</div>
+      <div id="selectedPlaceName" style="font-weight:700;font-size:15px;margin-bottom:4px;"></div>
+      <div id="selectedPlaceAddr" style="font-size:12px;color:var(--text-muted);margin-bottom:16px;"></div>
+      <button class="btn btn-accent btn-full" onclick="confirmSetup()">Confirmar y empezar 🚀</button>
+    </div>
+  </div>
+
+  <!-- ── HOME ── -->
+  <div class="screen" id="screen-home">
+    <div class="location-card">
+      <div class="loc-icon">🏢</div>
+      <div class="loc-info">
+        <div class="loc-title" id="homeWorkName">—</div>
+        <div class="loc-sub" id="homeWorkAddr">—</div>
+      </div>
+    </div>
+    <div class="live-card">
+      <div class="live-status-label">ESTADO ACTUAL</div>
+      <div class="live-status-text away" id="liveStatusText">Verificando…</div>
+      <div class="live-time" id="liveStatusTime">—</div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">HOY</div><div class="stat-value" id="statToday">–:–</div></div>
+      <div class="stat-card"><div class="stat-label">ESTE MES</div><div class="stat-value" id="statMonth">0</div></div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;margin-top:8px;">
+      <div class="section-title" style="margin:0">ÚLTIMOS REGISTROS</div>
+      <button class="btn btn-outline btn-sm" onclick="openManualRecord()">+ Agregar</button>
+    </div>
+    <div id="homeRecentList"></div>
+  </div>
+
+  <!-- ── RECORDS ── -->
+  <div class="screen" id="screen-records">
+    <div class="records-toolbar">
+      <div>
+        <div class="page-title">Registros</div>
+        <div class="page-subtitle" style="margin:0">Historial de asistencia</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="openManualRecord()">+ Manual</button>
+    </div>
+    <div class="filter-bar">
+      <div class="filter-chip active" onclick="setFilter('month',this)">Este mes</div>
+      <div class="filter-chip" onclick="setFilter('year',this)">Este año</div>
+      <div class="filter-chip" onclick="setFilter('day',this)">Día</div>
+      <div class="filter-chip" onclick="setFilter('all',this)">Todo</div>
+    </div>
+    <div class="filter-inputs" id="filterInputs"></div>
+    <div class="summary-bar" id="summaryBar" style="display:none">
+      <div class="sum-item"><div class="sum-label">TRABAJADOS</div><div class="sum-value" id="sumDays">0</div></div>
+      <div class="sum-item"><div class="sum-label">HORAS TOTALES</div><div class="sum-value" id="sumHours">0h</div></div>
+      <div class="sum-item"><div class="sum-label">LIBRES</div><div class="sum-value" id="sumFree">0</div></div>
+    </div>
+    <div class="records-scroll" id="recordsList"></div>
+  </div>
+
+  <!-- ── SETTINGS ── -->
+  <div class="screen" id="screen-settings">
+    <div class="page-title">Configuración</div>
+    <div class="page-subtitle">Preferencias del sistema</div>
+
+    <div class="card settings-section">
+      <div class="card-label">LUGAR DE TRABAJO</div>
+      <div class="settings-row">
+        <span class="settings-label">Nombre</span>
+        <span class="settings-value" id="cfgName">—</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">Radio de detección</span>
+        <span class="settings-value">300 metros</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">Verificación horaria</span>
+        <span class="settings-value">Cada 1 hora</span>
+      </div>
+      <div class="settings-row" style="padding-top:16px;border-top:1px solid var(--border);">
+        <button class="btn btn-outline btn-full btn-sm" onclick="openEditWorkplace()">✏️ Cambiar lugar de trabajo</button>
+      </div>
+    </div>
+
+    <div class="card settings-section">
+      <div class="card-label">MONITOREO</div>
+      <div class="settings-row">
+        <span class="settings-label">Monitoreo activo</span>
+        <div class="toggle on" id="monitorToggle" onclick="toggleMonitor()"></div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">Ventana activa</span>
+        <span class="settings-value">10:30 – 02:00</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">Última verificación</span>
+        <span class="settings-value" id="cfgLastCheck">—</span>
+      </div>
+    </div>
+
+    <div class="card settings-section">
+      <div class="card-label">HISTORIAL GOOGLE MAPS</div>
+      <div class="settings-row">
+        <span class="settings-label">Google Takeout</span>
+        <span class="settings-value" id="cfgTakeoutStatus">No importado</span>
+      </div>
+      <div class="settings-row" style="padding-top:16px;border-top:1px solid var(--border);">
+        <button class="btn btn-outline btn-full btn-sm" onclick="openTakeoutImport()">📥 Importar historial</button>
+      </div>
+    </div>
+
+    <div class="card settings-section">
+      <div class="card-label">DATOS</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn btn-outline btn-full" onclick="exportData()">📤 Exportar JSON</button>
+        <button class="btn btn-danger btn-full" onclick="resetApp()">🗑 Resetear todo</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav" id="bottomNav" style="display:none">
+  <button class="nav-item active" data-screen="home" onclick="navigate('home',this)">
+    <span class="nav-icon">🏠</span><span>Inicio</span>
+  </button>
+  <button class="nav-item" data-screen="records" onclick="navigate('records',this)">
+    <span class="nav-icon">📋</span><span>Registros</span>
+  </button>
+  <button class="nav-item" data-screen="settings" onclick="navigate('settings',this)">
+    <span class="nav-icon">⚙️</span><span>Config</span>
+  </button>
+</nav>
+
+<div id="toast"></div>
+
+<!-- ══════════════════════════════════════════
+     MODAL: EDITAR LUGAR DE TRABAJO
+════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modalEditWorkplace" onclick="if(event.target===this)closeModal('modalEditWorkplace')">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Cambiar trabajo</div>
+    <div class="modal-subtitle">Buscá y seleccioná el nuevo lugar</div>
+    <div class="input-row" style="margin-bottom:0">
+      <input type="text" id="editAddressInput" placeholder="Ingresá la dirección…" />
+      <button class="btn btn-accent" id="editSearchBtn"
+        onclick="searchAddress('editAddressInput','editSearchResults','editSearchBtn')"><span>🔍</span></button>
+    </div>
+    <div id="editSearchResults" style="margin-top:12px;display:none;"></div>
+    <div id="editSelectedCard" style="display:none;margin-top:12px;">
+      <div class="selected-place-preview">
+        <div class="sp-name" id="editSelectedName"></div>
+        <div class="sp-addr" id="editSelectedAddr"></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-full" onclick="closeModal('modalEditWorkplace')">Cancelar</button>
+      <button class="btn btn-accent btn-full" onclick="confirmEditWorkplace()">Confirmar ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MODAL: REGISTRO MANUAL
+════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modalManualRecord" onclick="if(event.target===this)closeModal('modalManualRecord')">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Registro manual</div>
+    <div class="modal-subtitle">Agregá o editá un día de trabajo</div>
+
+    <div class="form-row">
+      <div class="form-col">
+        <div class="form-label">Fecha</div>
+        <input type="date" id="manualDate" />
+      </div>
+    </div>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="manualFreeDay" onchange="toggleManualFreeDay()" />
+      <label for="manualFreeDay">🌴 Día libre</label>
+    </div>
+
+    <div class="form-row" id="manualTimesRow">
+      <div class="form-col">
+        <div class="form-label">Entrada</div>
+        <input type="time" id="manualEntry" />
+      </div>
+      <div class="form-col">
+        <div class="form-label">Salida</div>
+        <input type="time" id="manualExit" placeholder="Opcional" />
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-full" onclick="closeModal('modalManualRecord')">Cancelar</button>
+      <button class="btn btn-accent btn-full" onclick="saveManualRecord()">Guardar ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MODAL: GOOGLE TAKEOUT
+════════════════════════════════════════════ -->
+<div class="modal-overlay center" id="modalTakeout" onclick="if(event.target===this)closeModal('modalTakeout')">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-title">📥 Importar Google Maps</div>
+    <div class="modal-subtitle">Historial de ubicaciones via Google Takeout</div>
+
+    <!-- Paso 1: Seleccionar fecha -->
+    <div id="takeoutStep1">
+      <div class="takeout-steps">
+        <div class="step-label">PASO 1 DE 2 · PERÍODO A IMPORTAR</div>
+      </div>
+      <div class="takeout-info-box">
+        Seleccioná la fecha desde la cual querés importar registros.<br>
+        <strong>Máximo 6 meses hacia atrás.</strong><br><br>
+        Solo se importarán días donde hayas visitado tu lugar de trabajo registrado.
+      </div>
+      <div class="form-col" style="margin-bottom:20px;">
+        <div class="form-label">Importar desde</div>
+        <input type="date" id="takeoutFromDate" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline btn-full" onclick="closeModal('modalTakeout')">Cancelar</button>
+        <button class="btn btn-accent btn-full" onclick="takeoutNext()">Siguiente →</button>
+      </div>
+    </div>
+
+    <!-- Paso 2: Subir archivo -->
+    <div id="takeoutStep2" style="display:none">
+      <div class="takeout-steps">
+        <div class="step-label">PASO 2 DE 2 · SUBIR ARCHIVO</div>
+      </div>
+      <div class="takeout-info-box">
+        <strong>¿Cómo obtener el archivo?</strong><br>
+        1. Andá a <strong>takeout.google.com</strong><br>
+        2. Seleccioná solo <strong>"Historial de ubicaciones (Timeline)"</strong><br>
+        3. Formato: <strong>JSON</strong> → Exportar<br>
+        4. Descomprimí el ZIP → entrá a la carpeta <strong>Historial de ubicaciones</strong><br>
+        5. Subí el archivo <strong>Records.json</strong> <em>o</em> cualquier archivo mensual como <strong>2024_ENERO.json</strong><br><br>
+        <span style="color:var(--accent)">🔒 Todo se procesa localmente. Ningún dato sale de tu dispositivo.</span>
+      </div>
+      <div class="file-drop" id="fileDrop" onclick="document.getElementById('takeoutFile').click()">
+        <div class="drop-icon" id="dropIcon">📂</div>
+        <p id="dropText">Tocá para seleccionar el archivo JSON<br><small style="color:var(--text-muted)">Records.json o archivos mensuales</small></p>
+        <input type="file" id="takeoutFile" accept=".json,application/json" onchange="handleTakeoutFile(event)" />
+      </div>
+      <div id="takeoutStatus" style="margin-top:14px;"></div>
+      <div style="margin-top:16px;">
+        <button class="btn btn-outline btn-full btn-sm" onclick="goBackTakeout()">← Volver al paso 1</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

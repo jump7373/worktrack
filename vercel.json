@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "name": "worktrack",
+  "builds": [
+    { "src": "**/*", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/sw.js", "headers": { "Service-Worker-Allowed": "/" }, "dest": "/sw.js" },
+    { "src": "/(.*)", "dest": "/$1" }
+  ]
+}
